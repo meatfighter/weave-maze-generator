@@ -240,7 +240,7 @@ async function main() {
     }
 
     if (args.get('version') as boolean | undefined) {
-        console.log('\n1.0.0\n');
+        console.log('\n1.0.1\n');
         return;
     }
 

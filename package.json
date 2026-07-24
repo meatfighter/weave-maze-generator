@@ -1,6 +1,6 @@
 {
   "name": "weave-maze-generator",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A generator of weave mazes.",
   "type": "module",
   "module": "./dist/main.bundle.js",
@@ -17,21 +17,20 @@
     "run-global": "weave-maze-generator"
   },
   "devDependencies": {
-    "@rollup/plugin-commonjs": "^26.0.1",
+    "@rollup/plugin-commonjs": "^29.0.3",
     "@rollup/plugin-node-resolve": "^15.2.3",
     "@rollup/plugin-typescript": "^11.1.6",
     "@types/canvasjs": "^1.9.11",
     "@types/node": "^20.12.2",
-    "rimraf": "^6.0.1",
-    "rollup": "^4.13.0",
-    "rollup-plugin-copy": "^3.5.0",
-    "shx": "^0.3.4",
+    "rimraf": "^6.1.3",
+    "rollup": "^4.62.2",
+    "shx": "^0.4.0",
     "tslib": "^2.6.2",
     "tsx": "^4.7.1",
     "typescript": "^5.4.5"
   },
   "dependencies": {
-    "canvas": "^2.11.2"
+    "canvas": "^3.2.3"
   },
   "files": [
     "dist"
