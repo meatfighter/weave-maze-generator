@@ -23,13 +23,15 @@ import {
     DEFAULT_SOLUTION_COLOR,
     DEFAULT_TIMESTAMP,
     DEFAULT_WALL_COLOR,
+    DEFAULT_PASSAGE_COLOR,
     MAX_IMAGE_SIZE,
     MAX_LINE_WIDTH_FRAC,
     MAX_PASSAGE_WIDTH_FRAC,
     MIN_CELL_SIZE,
     MIN_IMAGE_SIZE,
     MIN_LINE_WIDTH_FRAC,
-    MIN_PASSAGE_WIDTH_FRAC, RenderOptions
+    MIN_PASSAGE_WIDTH_FRAC, 
+    RenderOptions
 } from '@/render/RenderOptions';
 import { checkFileExists, ensureDirectoryExists, validateFilename } from '@/utils/files';
 import { loadMask } from '@/mask/mask-loader';
@@ -49,6 +51,7 @@ Usage: weave-maze-generator [options]
 Output:
   -d, --destination "..."     Output directory (required)
   -f, --format                Output file format: png | svg | pdf (default: all three formats)
+  -r, --seed                  Numeric seed for maze generation (default: random)
   -p, --prefix                Output filename prefix (default: ${DEFAULT_FILENAME_PREFIX})
   -x, --solution-suffix       Output filename solution suffix (default: ${DEFAULT_FILENAME_SOLUTION_SUFFIX})
   -n, --no-timestamp          Disables output filename timestamp
@@ -89,6 +92,10 @@ Dimensions (specify one only):
   -H, --image-height ...      Output image height in pixels
                               Default: (maze height x cell size) or (image width x maze height / maze width)
 
+Endpoints:                    In degrees clockwise from north (0, 360) or longest path if not specified. 
+  --entry-angle ...           Starting angle of maze entry point (default: longest path from exit)
+  --exit-angle ...            Angle of maze exit point (default: longest path from starting or overall)  
+
 Corners:
   -s, --square                Enables square corners instead of the default rounded corners.
 
@@ -100,6 +107,7 @@ Colors (hexadecimal color codes: RRGGBB or RRGGBBAA):
   -a, --wall-color ...        Wall color; default black (000000FF)
   -b, --background-color ...  Background color; default white for png (FFFFFFFF), transparent for svg and pdf (00000000)
   -c, --solution-color ...    Solution path color; default red (FF0000FF)
+  -z, --passage-color ...     Maze passage color; default white (FFFFFFFF)
 
 Other:
   -v, --version               Shows version number
@@ -120,6 +128,11 @@ async function main() {
                 key: 'format',
                 flags: [ '-f', '--format' ],
                 type: ParamType.STRING,
+            },
+            {
+                key: 'seed',
+                flags: [ '-r', '--seed' ],
+                type: ParamType.INTEGER,
             },
             {
                 key: 'prefix',
@@ -155,6 +168,16 @@ async function main() {
                 key: 'maze-height',
                 flags: [ '-h', '--maze-height' ],
                 type: ParamType.INTEGER,
+            },
+            {
+                key: 'entry-angle',
+                flags: [ '--entry-angle' ],
+                type: ParamType.FLOAT,
+            },
+            {
+                key: 'exit-angle',
+                flags: [ '--exit-angle' ],
+                type: ParamType.FLOAT,
             },
             {
                 key: 'mask',
@@ -222,6 +245,11 @@ async function main() {
                 type: ParamType.STRING,
             },
             {
+                key: 'passage-color',
+                flags: [ '-z', '--passage-color' ],
+                type: ParamType.STRING,
+            },
+            {
                 key: 'version',
                 flags: [ '-v', '--version' ],
                 type: ParamType.NONE,
@@ -263,6 +291,14 @@ async function main() {
         console.log((e as Error).message);
         return;
     }
+
+    let seed = args.get('seed') as number | undefined;
+    if (seed === undefined) {
+        seed = Math.random() * 2 ** 32 >>> 0;
+    } else if (!Number.isInteger(seed) || seed < 0 || seed >= 2 ** 32) {
+        console.log('\nSeed must be an integer between 0 and 2^32 - 1.\n');
+        return;
+    }   
 
     let filenamePrefix = args.get('prefix') as string | undefined;
     if (!filenamePrefix) {
@@ -308,6 +344,10 @@ async function main() {
 
     let mazeWidth = args.get('maze-width') as number | undefined;
     let mazeHeight = args.get('maze-height') as number | undefined;
+
+    let entryAngle = args.get('entry-angle') as number | undefined;
+    let exitAngle = args.get('exit-angle') as number | undefined;   
+
     const maskFilename = args.get('mask') as string | undefined;
     let mask: boolean[][] | undefined;
     if (maskFilename) {
@@ -457,6 +497,19 @@ async function main() {
     } else {
         wallColor = DEFAULT_WALL_COLOR;
     }
+    
+    const passageColorStr = args.get('passage-color') as string | undefined;
+    let passageColor: Color;
+    if (passageColorStr) {
+        try {
+            passageColor = toColor(passageColorStr);
+        } catch {
+            console.log('\nInvalid passage color.\n');
+            return;
+        }
+    } else {
+        passageColor = DEFAULT_PASSAGE_COLOR;
+    }
 
     const backgroundColorStr = args.get('background-color') as string | undefined;
     let backgroundColor: Color | undefined;
@@ -487,10 +540,14 @@ async function main() {
         return;
     }
 
-    void await saveMaze(generateMaze(new MazeOptions(mazeWidth, mazeHeight, loopsFrac, crossFrac, longPassages, mask)),
-            new RenderOptions(outputDirectory, fileFormat, filenamePrefix, filenameSolutionSuffix, timestamp, solution,
-                    paperSize, cellSize, imageWidth, imageHeight, roundedCorners, lineWidthFrac, passageWidthFrac,
-                    wallColor, solutionColor, backgroundColor));
+    void await saveMaze(
+        generateMaze(
+            new MazeOptions(mazeWidth, mazeHeight, loopsFrac, crossFrac, longPassages, seed, mask, entryAngle, exitAngle)),
+        new RenderOptions(
+            outputDirectory, fileFormat, filenamePrefix, filenameSolutionSuffix, timestamp, solution,
+            paperSize, cellSize, imageWidth, imageHeight, roundedCorners, lineWidthFrac, passageWidthFrac,
+            wallColor, solutionColor, backgroundColor)
+        );
 }
 
 void await main();
